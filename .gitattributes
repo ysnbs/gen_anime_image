@@ -1,0 +1,5 @@
+# Same line endings on Windows and Linux runners (avoids DVC hash mismatches).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pth binary

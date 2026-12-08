@@ -1,0 +1,17 @@
+# Install once with:  pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff          # lint
+      - id: ruff-format   # formatting
+        args: [--check]
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (fast tests)
+        entry: pytest -m "not ui" -q
+        language: system
+        pass_filenames: false
+        types: [python]

@@ -1,0 +1,65 @@
+# Continuous Training (CT)
+# Every push to the `train` branch:
+#   1. runs lint + fast tests on a GitHub-hosted Linux machine
+#   2. trains the GAN on the self-hosted GPU runner (`dvc repro`)
+#   3. pushes the model to the DVC remote and commits the new metrics back to `train`
+name: Train
+
+on:
+  push:
+    branches: [train]
+    paths-ignore: ["README.md", "**/*.md"]
+
+permissions:
+  contents: write # needed to push the metrics commit back
+
+# Never run two trainings at the same time on the same GPU.
+concurrency:
+  group: train
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies (CPU-only torch keeps CI fast)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Fast tests (UI test excluded)
+        run: pytest -m "not ui"
+
+  train:
+    needs: test
+    # The user's own GPU PC (Windows). Python deps, DVC and Git Bash are pre-installed there.
+    runs-on: [self-hosted, gpu]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull data/model cache from the DVC remote (may be empty on the first run)
+        run: dvc pull || true
+
+      - name: Run the pipeline (prepare -> train -> evaluate)
+        run: dvc repro
+
+      - name: Push the new model to the DVC remote (C:/dvc-storage)
+        run: dvc push
+
+      - name: Commit metrics back to the train branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dvc.lock metrics.json reports/samples.png dvclive
+          # Only commit if something changed. [skip ci] avoids an infinite loop.
+          git diff --cached --quiet || git commit -m "ci: update metrics [skip ci]"
+          git push origin HEAD:train

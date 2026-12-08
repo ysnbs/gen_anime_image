@@ -1,0 +1,15 @@
+# Keep the build context small: only src/, app/ and models/generator.pth are needed.
+.git
+.github
+.dvc/cache
+.venv
+data
+dvclive
+mlruns
+mlflow.db
+reports
+tests
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache

@@ -1,0 +1,43 @@
+# Continuous Deployment: every merge to main rebuilds the Docker image
+# with the latest model and restarts the app on the self-hosted machine.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, gpu]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the trained model from the DVC remote
+        run: dvc pull models/generator.pth
+
+      - name: Build the image
+        run: docker build -t gen-anime-image:latest .
+
+      - name: Replace the running container
+        run: |
+          docker rm -f anime-studio || true
+          docker run -d --name anime-studio --restart unless-stopped -p 8000:8000 gen-anime-image:latest
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fs http://localhost:8000/health; then
+              echo " -> app is up"
+              exit 0
+            fi
+            echo "waiting for the app... ($i/10)"
+            sleep 3
+          done
+          docker logs anime-studio
+          exit 1

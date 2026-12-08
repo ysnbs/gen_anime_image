@@ -1,0 +1,80 @@
+# Pull request train -> main: run the tests and post a report comparing
+# the new metrics/params with the ones currently on main.
+name: PR metrics report
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write # needed to write the PR comment
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies (CPU-only torch)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -m "not ui"
+
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history so we can compare with origin/main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # metrics.json and params.yaml live in git, so DVC alone is enough here.
+      - run: pip install dvc
+
+      - name: Build the markdown report
+        run: |
+          {
+            echo "<!-- gan-metrics -->"
+            echo "## 🎨 GAN training report"
+            echo
+            echo "Metrics and params of this branch compared to \`main\` (computed by \`dvc metrics diff\`)."
+            echo "Lower FID = more realistic faces."
+            echo
+            echo "### Metrics"
+            # If main has no metrics.json yet, DVC just shows the new values.
+            dvc metrics diff origin/main HEAD --md || echo "_No metrics to compare._"
+            echo
+            echo "### Params"
+            dvc params diff origin/main HEAD --md || echo "_No params to compare._"
+            echo
+            echo "### Samples"
+            echo "![samples](https://github.com/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha }}/reports/samples.png?raw=true)"
+          } > report.md
+          cat report.md
+
+      - name: Post or update the PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = require('fs').readFileSync('report.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            // Look for our previous comment (hidden marker) to update it instead of spamming.
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = comments.find(c => c.body.includes('<!-- gan-metrics -->'));
+
+            if (old) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

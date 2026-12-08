@@ -1,0 +1,3 @@
+# Tell actionlint about our custom self-hosted runner label.
+self-hosted-runner:
+  labels: [gpu]
