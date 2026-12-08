@@ -5,3 +5,6 @@ line-length = 100
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["ui: browser tests with Playwright (skip with -m \"not ui\")"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["dvclive"]  # the dvclive/ output folder must not look like a local package

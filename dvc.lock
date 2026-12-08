@@ -1,0 +1,98 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+    - path: src/prepare.py
+      hash: md5
+      md5: 48c35058c9937043b71e5abc219a5e7a
+      size: 962
+    params:
+      params.yaml:
+        data:
+          max_images: 5000
+          img_size: 64
+    outs:
+    - path: data/prepared
+      hash: md5
+      md5: dc93855a6a5ca99fc9551bcd071d4d5b.dir
+      size: 47375291
+      nfiles: 5000
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: dc93855a6a5ca99fc9551bcd071d4d5b.dir
+      size: 47375291
+      nfiles: 5000
+    - path: src/model.py
+      hash: md5
+      md5: 7c63536924996cf22375e106a84133b8
+      size: 2755
+    - path: src/train.py
+      hash: md5
+      md5: bf12bf16e15355aa5eb3a168bb10d111
+      size: 3636
+    params:
+      params.yaml:
+        train:
+          epochs: 10
+          batch_size: 128
+          lr: 0.0002
+          beta1: 0.5
+          nz: 100
+          seed: 42
+    outs:
+    - path: dvclive
+      hash: md5
+      md5: 9dd82c929cb8c2f71aec29ae69014428.dir
+      size: 675754
+      nfiles: 4
+    - path: models/discriminator.pth
+      hash: md5
+      md5: eb08c5afe4bc68e08acd27bf1f55f9e3
+      size: 11076803
+    - path: models/generator.pth
+      hash: md5
+      md5: ab568341cdf8c70a9bc27546f781dedc
+      size: 14323222
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: dc93855a6a5ca99fc9551bcd071d4d5b.dir
+      size: 47375291
+      nfiles: 5000
+    - path: models/discriminator.pth
+      hash: md5
+      md5: eb08c5afe4bc68e08acd27bf1f55f9e3
+      size: 11076803
+    - path: models/generator.pth
+      hash: md5
+      md5: ab568341cdf8c70a9bc27546f781dedc
+      size: 14323222
+    - path: src/evaluate.py
+      hash: md5
+      md5: dd857a92d95eca1db21cffda7cecb82d
+      size: 2741
+    - path: src/model.py
+      hash: md5
+      md5: 7c63536924996cf22375e106a84133b8
+      size: 2755
+    params:
+      params.yaml:
+        evaluate:
+          n_samples: 500
+          compute_fid: true
+        train.seed: 42
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: c3527d7b4216dfab8400be3c35718994
+      size: 68
+    - path: reports/samples.png
+      hash: md5
+      md5: e8bb4d70aa3728777067384c0e521faa
+      size: 672855

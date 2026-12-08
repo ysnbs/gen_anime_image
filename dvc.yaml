@@ -1,0 +1,48 @@
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+      - src/prepare.py
+    params:
+      - data
+    outs:
+      - data/prepared
+
+  train:
+    cmd: python -m src.train
+    deps:
+      - src/train.py
+      - src/model.py
+      - data/prepared
+    params:
+      - train
+    outs:
+      - models/generator.pth
+      - models/discriminator.pth
+      - dvclive:
+          cache: false
+
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - src/evaluate.py
+      - src/model.py
+      - models/generator.pth
+      - models/discriminator.pth
+      - data/prepared
+    params:
+      - evaluate
+      - train.seed
+    metrics:
+      - metrics.json:
+          cache: false
+    outs:
+      - reports/samples.png:
+          cache: false
+
+metrics:
+  - dvclive/metrics.json
+plots:
+  - dvclive/plots/metrics:
+      x: step
+  - dvclive/plots/images
