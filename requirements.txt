@@ -1,0 +1,11 @@
+torch
+torchvision
+datasets
+pillow
+pyyaml
+dvc
+dvclive
+mlflow
+torchmetrics[image]
+fastapi
+uvicorn[standard]

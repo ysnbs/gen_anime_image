@@ -1,0 +1,15 @@
+data:
+  max_images: 5000      # sous-ensemble du dataset (0 = tout)
+  img_size: 64
+
+train:
+  epochs: 10
+  batch_size: 128
+  lr: 0.0002
+  beta1: 0.5
+  nz: 100               # taille du vecteur de bruit
+  seed: 42
+
+evaluate:
+  n_samples: 500
+  compute_fid: true
