@@ -59,7 +59,7 @@ pre-commit install            # optional: run ruff + tests before each commit
 dvc repro
 
 # 3. Look at the experiments
-mlflow ui                     # http://localhost:5000
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://localhost:5000
 
 # 4. Generate faces in the browser
 uvicorn app.main:app --port 8000   # http://localhost:8000
